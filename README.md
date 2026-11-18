@@ -1,3 +1,102 @@
+# Hotel Design and Culture: Analysis Code
+
+This repository provides analysis data, statistical code, and measurement model architectures for research on hotel design expression and source-market culture.
+
+- **Statistical analysis (`stata/`, `python/`)**: Reproduces the reported regressions, descriptive statistics, correlations, variance inflation factors (VIFs), and market clustering results. Outputs cover Tables 3–7 and Supplementary Tables S5–S10.
+- **Measurement models (`measurement/`)**: Provides network architectures, label definitions, and model configurations for text and image measurement.
+
+## Requirements and usage
+
+Statistical analysis requires Stata 17 or later with `reghdfe` and `ftools`, and Python 3.10 or later. Python dependencies are listed in `requirements-analysis.txt`.
+
+Run from the repository root:
+
+```stata
+do run_all.do
+```
+
+To specify a Python interpreter, pass its path as an argument:
+
+```stata
+do run_all.do "path/to/python"
+```
+
+The analysis produces:
+
+- `results/R1_replication.log`: Regression tables, coefficient estimates, and statistical tests.
+- `results/analysis/`: CSV files containing model coefficients, test results, VIF diagnostics, profiles for 117 source markets, and clustering results.
+- `results/figure_data/`: Numerical inputs for main-text and supplementary figures and tables (`Market_expression.csv`, `Market_rating.csv`, and `Figure6_*.csv`).
+
+Move or delete any existing `results/R1_replication.log` before rerunning the analysis.
+
+| File | Purpose |
+|---|---|
+| `run_all.do` | Main analysis entry point |
+| `stata/common.do` | Regression estimation, joint tests, Holm adjustment, and market-level postestimation |
+| `stata/main_models.do` | Design expression across markets, rating associations and sentiment decomposition, domestic–international comparisons, and national culture models |
+| `stata/robustness.do` | Review-length controls, equal market weighting, exclusion of training hotels, culture-score version comparisons, and paired text–image checks |
+| `stata/report.do` | Compiles and exports Tables 3–7 and Supplementary Tables S5–S10 |
+| `python/postprocess.py` | Runs the Python diagnostic and clustering modules |
+| `python/diagnostics.py` | Correlation matrices and VIFs after absorbing fixed effects |
+| `python/clustering.py` | Ward hierarchical clustering, agreement with K-means, and subsampling stability |
+
+## Data
+
+`data/R1_analysis.dta` contains 153,252 reviews from 2,100 hotels and 117 source markets, with 45 variables. Review, hotel, and city identifiers have been anonymised by recoding.
+
+Culture statistics are calculated at the source-market level. Marketing-image statistics are calculated by hotel; guest-image statistics are calculated by review with valid linked images.
+
+| Variable | Definition |
+|---|---|
+| `rid`, `hid`, `city_id` | Review, hotel, and city identifiers |
+| `org_iso3`, `dest_iso3` | ISO3 codes for the source market and destination country or territory |
+| `ym` | Stay year–month code |
+| `y` | Overall stay rating (1–10) |
+| `trav_id` | Traveller type (1 = couple/partners; 2 = family; 3 = group; 4 = solo) |
+| `nights`, `rev_words` | Length of stay in nights; review length in language units |
+| `trainhotel` | Indicator for hotels included in measurement model training (1 = training hotel) |
+| `t1`–`t6` | Mentions of the six design dimensions (0 = not mentioned; 1 = mentioned) |
+| `sentstate1`–`sentstate6` | Sentiment state (0 = not mentioned; 1 = missing label; 2 = neither positive nor negative; 3 = positive only; 4 = negative only; 5 = mixed positive and negative) |
+| `org_pdi`, `org_idv`, `org_mas`, `org_uai` | National culture scores used in the main analysis (PDI, IDV, MAS, UAI) |
+| `classic_pdi`, `classic_idv`, `classic_mas`, `classic_uai` | Classic culture scores used for comparison; unavailable values remain missing |
+| `m1`–`m6` | Hotel-level mean marketing-image scores for the six dimensions (0–1) |
+| `u1`–`u6` | Mean guest-image scores linked to each review (0–1; missing when no images are available) |
+| `mkt_img_n`, `img_n` | Number of valid marketing images per hotel; number of guest images linked to each review |
+
+The six design dimensions are D1 Spatial openness, D2 Overall spatial warmth, D3 Modern–traditional style, D4 Luxury and refinement, D5 Visual complexity, and D6 Local cultural identity.
+
+Higher image scores indicate greater openness, warmth, modernity, luxury and refinement, visual complexity, and local cultural identity, respectively.
+
+`data/country_lookup.csv` lists ISO3 codes, standard names, and United Nations M49 regions for the 117 source markets.
+
+## Measurement model architectures
+
+Dependencies are listed in `requirements-measurement.txt`. Raw reviews, images, and trained model weights are not included.
+
+- **Text model**: `measurement.text.model.PartialFineTuneModel` (configuration: `measurement/text/config.py`). The model fine-tunes the final two layers of `xlm-roberta-base`. It uses six label-specific attention queries, separate task heads for reviews and marketing descriptions, and auxiliary evidence-supervision heads for D4 and D6. Input windows contain up to 384 tokens, with an overlap of 64 tokens.
+- **Image model**: `measurement.image.model.SixDimensionCLIP` (configuration: `measurement/image/config.py`). The model uses a CLIP ViT-L/14 visual backbone with its final two transformer blocks unfrozen. A shared 768-dimensional hidden layer feeds six design-rating classification heads and an auxiliary eight-class scene-classification head.
+
+## Figure data
+
+The following files are written to `results/figure_data/`:
+
+| File | Contents |
+|---|---|
+| `Market_expression.csv` | Adjusted expression levels across six dimensions for 117 source markets, standard errors, 95% confidence intervals, and sample-support indicators |
+| `Market_rating.csv` | Rating slopes and 95% confidence intervals for market–dimension combinations meeting the sample-support thresholds |
+| `Figure6_markets.csv` | Cluster assignments and standardised six-dimensional values for markets with at least 1,000 reviews and 100 hotels |
+| `Figure6_profiles.csv` | Mean expression profiles across the six dimensions for each market cluster |
+| `Figure6_linkage.csv` | Ward hierarchical clustering nodes and linkage distances |
+
+## Methodological references
+
+- Conneau, A., et al. (2020). Unsupervised Cross-lingual Representation Learning at Scale. *ACL*, 8440–8451.
+- Radford, A., et al. (2021). Learning Transferable Visual Models From Natural Language Supervision. *ICML*, PMLR 139, 8748–8763.
+- Holm, S. (1979). A Simple Sequentially Rejective Multiple Test Procedure. *Scandinavian Journal of Statistics*, 6(2), 65–70.
+- Ward, J. H., Jr. (1963). Hierarchical Grouping to Optimize an Objective Function. *Journal of the American Statistical Association*, 58(301), 236–244.
+
+---
+
 # 酒店设计与文化：分析代码
 
 本仓库提供酒店设计表达与客源市场文化研究的分析数据、统计代码及测量模型结构。
