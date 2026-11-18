@@ -1,0 +1,12 @@
+/results/
+*.log
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+.idea/
+.vscode/
+*.pt
+*.pth
+*.safetensors
