@@ -25,7 +25,7 @@ The analysis produces:
 
 - `results/R1_replication.log`: Regression tables, coefficient estimates, and statistical tests.
 - `results/analysis/`: CSV files containing model coefficients, test results, VIF diagnostics, profiles for 117 source markets, and clustering results.
-- `results/figure_data/`: Numerical inputs for main-text and supplementary figures and tables (`Market_expression.csv`, `Market_rating.csv`, and `Figure6_*.csv`).
+- `results/figure_data/`: Numerical inputs for main-text and supplementary figures and tables (`Market_expression.csv`, `Market_rating.csv`, and `Figure5_*.csv`).
 
 Move or delete any existing `results/R1_replication.log` before rerunning the analysis.
 
@@ -84,9 +84,9 @@ The following files are written to `results/figure_data/`:
 |---|---|
 | `Market_expression.csv` | Adjusted expression levels across six dimensions for 117 source markets, standard errors, 95% confidence intervals, and sample-support indicators |
 | `Market_rating.csv` | Rating slopes and 95% confidence intervals for market–dimension combinations meeting the sample-support thresholds |
-| `Figure6_markets.csv` | Cluster assignments and standardised six-dimensional values for markets with at least 1,000 reviews and 100 hotels |
-| `Figure6_profiles.csv` | Mean expression profiles across the six dimensions for each market cluster |
-| `Figure6_linkage.csv` | Ward hierarchical clustering nodes and linkage distances |
+| `Figure5_markets.csv` | Cluster assignments and standardised six-dimensional values for markets with at least 1,000 reviews and 100 hotels |
+| `Figure5_profiles.csv` | Mean expression profiles across the six dimensions for each market cluster |
+| `Figure5_linkage.csv` | Ward hierarchical clustering nodes and linkage distances |
 
 ## Methodological references
 
@@ -123,7 +123,7 @@ do run_all.do "path/to/python"
 运行完成后将生成：
 - `results/R1_replication.log`：回归表、系数估计与检验结果；
 - `results/analysis/`：模型系数、检验、VIF诊断、117个客源市场画像及聚类结果CSV；
-- `results/figure_data/`：正文与附录图表所需数值文件（`Market_expression.csv`、`Market_rating.csv`、`Figure6_*.csv`）。
+- `results/figure_data/`：正文与附录图表所需数值文件（`Market_expression.csv`、`Market_rating.csv`、`Figure5_*.csv`）。
 
 再次运行前，移走或删除已有的 `results/R1_replication.log`。
 
@@ -178,9 +178,9 @@ do run_all.do "path/to/python"
 |---|---|
 | `Market_expression.csv` | 117个客源市场的六维调整表达水平、标准误、95%CI及样本支持标记 |
 | `Market_rating.csv` | 达到支持门槛的客源市场—维度评分斜率及95%CI |
-| `Figure6_markets.csv` | 高支持市场（≥1,000评论、≥100酒店）的聚类归属与标准化六维数值 |
-| `Figure6_profiles.csv` | 各市场聚类的六维平均表达画像 |
-| `Figure6_linkage.csv` | Ward层次聚类树节点与合并距离 |
+| `Figure5_markets.csv` | 高支持市场（≥1,000评论、≥100酒店）的聚类归属与标准化六维数值 |
+| `Figure5_profiles.csv` | 各市场聚类的六维平均表达画像 |
+| `Figure5_linkage.csv` | Ward层次聚类树节点与合并距离 |
 
 ## 方法参考文献
 

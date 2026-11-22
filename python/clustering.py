@@ -237,15 +237,15 @@ def figure_data(result: ClusterResult, assignments: pd.DataFrame,
     markets["row_order"] = row_order
     for k in DIMENSIONS:
         markets[f"d{k}_expression_pp"] = markets[f"d{k}_expression_centered"] * 100
-    write_table(markets.sort_values("row_order"), output, "Figure6_markets.csv")
+    write_table(markets.sort_values("row_order"), output, "Figure5_markets.csv")
     group_profiles = profiles.loc[profiles["sample"].eq(result.name)].copy()
     group_profiles["expression_pp"] = group_profiles.expression_centered_country_equal_mean * 100
-    write_table(group_profiles, output, "Figure6_profiles.csv")
+    write_table(group_profiles, output, "Figure5_profiles.csv")
     tree = pd.DataFrame(result.tree, columns=["left_node", "right_node", "distance", "n_markets"])
     tree.insert(0, "node_id", np.arange(len(markets), 2 * len(markets) - 1))
     for col in ("left_node", "right_node", "n_markets"):
         tree[col] = tree[col].astype(int)
-    write_table(tree, output, "Figure6_linkage.csv")
+    write_table(tree, output, "Figure5_linkage.csv")
 
 
 def report_tables(results: list[ClusterResult], comparison: pd.DataFrame, output: Path) -> None:
