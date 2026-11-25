@@ -73,7 +73,7 @@ Higher image scores indicate greater openness, warmth, modernity, luxury and ref
 
 Dependencies are listed in `requirements-measurement.txt`. Raw reviews, images, and trained model weights are not included.
 
-- **Text model**: `measurement.text.model.PartialFineTuneModel` (configuration: `measurement/text/config.py`). The model fine-tunes the final two layers of `xlm-roberta-base`. It uses six label-specific attention queries, separate task heads for reviews and marketing descriptions, and auxiliary evidence-supervision heads for D4 and D6. Input windows contain up to 384 tokens, with an overlap of 64 tokens.
+- **Text model**: `measurement.text.model.PartialFineTuneModel` (configuration: `measurement/text/config.py`). The model fine-tunes the final two layers of `xlm-roberta-base`. It uses six label-specific attention queries, multitask classification heads, and auxiliary evidence-supervision heads for D4 and D6. Input windows contain up to 384 tokens, with an overlap of 64 tokens.
 - **Image model**: `measurement.image.model.SixDimensionCLIP` (configuration: `measurement/image/config.py`). The model uses a CLIP ViT-L/14 visual backbone with its final two transformer blocks unfrozen. A shared 768-dimensional hidden layer feeds six design-rating classification heads and an auxiliary eight-class scene-classification head.
 
 ## Figure data
@@ -167,7 +167,7 @@ do run_all.do "path/to/python"
 
 模型依赖见 `requirements-measurement.txt`。原始评论、图像和训练权重不随代码分发。
 
-- **文本模型**：`measurement.text.model.PartialFineTuneModel`（参数见 `measurement/text/config.py`）。以 `xlm-roberta-base` 为编码器并微调顶部 2 层，结合六维标签注意力查询、评论/营销分域任务头及 D4/D6 证据辅助监督头；窗口最大长度 384，重叠 64 个 token。
+- **文本模型**：`measurement.text.model.PartialFineTuneModel`（参数见 `measurement/text/config.py`）。以 `xlm-roberta-base` 为编码器并微调顶部 2 层，结合六维标签注意力查询、多任务分类头及 D4/D6 证据辅助监督头；窗口最大长度 384，重叠 64 个 token。
 - **图像模型**：`measurement.image.model.SixDimensionCLIP`（参数见 `measurement/image/config.py`）。以 `CLIP ViT-L/14` 为视觉骨干并解冻末 2 个视觉块，连接 768 维共享隐层、六个设计等级分类头及八类空间场景辅助头。
 
 ## 绘图数值输出

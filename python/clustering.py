@@ -282,7 +282,7 @@ def report_tables(results: list[ClusterResult], comparison: pd.DataFrame, output
 
 
 def main():
-    parser = argparse.ArgumentParser(description='六维国家表达聚类、国家子抽样稳定性及图6数值数据。')
+    parser = argparse.ArgumentParser(description='六维国家表达聚类、国家子抽样稳定性及图5数值数据。')
     parser.add_argument("--profiles", type=Path, default=ROOT / "results/analysis/country_profiles.csv")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "results/analysis")
     parser.add_argument("--figure-data-dir", type=Path, default=ROOT / "results/figure_data")
