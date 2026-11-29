@@ -2,8 +2,8 @@ from __future__ import annotations
 from pathlib import Path
 import torch
 from torch import nn
-from .heads import DomainHeads
-from .schema import DIMENSIONS, DOMAIN_NAMES
+from .heads import MultitaskHeads
+from .schema import DIMENSIONS
 
 ARCHITECTURE = "xlmr_partial_finetune"
 TOKENIZER_PROTOCOL = "xlmr_bos_content_eos_full_coverage"
@@ -126,26 +126,14 @@ class PartialFineTuneModel(nn.Module):
             if pooling == "label_attention"
             else None
         )
-        self.heads = nn.ModuleDict(
-            {
-                domain: DomainHeads(width, hidden_dim, dropout, domain)
-                for domain in DOMAIN_NAMES
-            }
-        )
-        self.evidence_heads = None
+        self.head = MultitaskHeads(width, hidden_dim, dropout)
+        self.evidence_head = None
         if evidence_aux:
             with torch.random.fork_rng(devices=[]):
-                self.evidence_heads = nn.ModuleDict(
-                    {
-                        domain: nn.Linear(int(self.encoder.config.hidden_size), 2)
-                        for domain in DOMAIN_NAMES
-                    }
-                )
+                self.evidence_head = nn.Linear(int(self.encoder.config.hidden_size), 2)
         if self.task_mode == "mention_only":
-            for head in self.heads.values():
-                head.direction_head.requires_grad_(False)
-                if head.valence_head is not None:
-                    head.valence_head.requires_grad_(False)
+            self.head.direction_head.requires_grad_(False)
+            self.head.valence_head.requires_grad_(False)
         self.train(True)
 
     def train(self, mode: bool = True):
@@ -157,7 +145,7 @@ class PartialFineTuneModel(nn.Module):
                 layer.train(True)
         return self
 
-    # 前三个输入为[W,L]；窗口映射/权重为[W]；领域编码为[N]（0评论、1营销）。
+    # 前三个输入为[W,L]；窗口映射与窗口权重为[W]。
     def forward(
         self,
         input_ids,
@@ -165,7 +153,6 @@ class PartialFineTuneModel(nn.Module):
         content_mask,
         window_document,
         window_weight,
-        document_domains,
     ):
         if (
             input_ids.ndim != 2
@@ -178,26 +165,19 @@ class PartialFineTuneModel(nn.Module):
             or window_weight.shape != window_document.shape
         ):
             raise ValueError("窗口到文档的映射与窗口权重必须为[窗口]形状")
-        if document_domains.ndim != 1 or not document_domains.numel():
-            raise ValueError("document_domains必须为非空[文档]张量")
-        if window_document.dtype != torch.long or document_domains.dtype != torch.long:
-            raise ValueError("文档映射和领域编码必须为torch.long")
-        count = document_domains.numel()
-        if (document_domains < 0).any() or (
-            document_domains >= len(DOMAIN_NAMES)
-        ).any():
-            raise ValueError("领域编码必须为0(review)或1(marketing)")
-        if (
-            (window_document < 0).any()
-            or (window_document >= count).any()
-            or torch.unique(window_document).numel() != count
-        ):
+        if window_document.dtype != torch.long or not window_document.numel():
+            raise ValueError("文档映射必须为非空torch.long张量")
+        if (window_document < 0).any():
+            raise ValueError("文档映射不得为负")
+        count = int(window_document.max().item()) + 1
+        if torch.unique(window_document).numel() != count:
             raise ValueError("每个文档必须对应至少一个窗口")
         if not torch.isfinite(window_weight).all() or (window_weight < 0).any():
             raise ValueError("窗口权重必须有限且非负")
         tokens = self.encoder(
             input_ids=input_ids, attention_mask=attention_mask, use_cache=False
         ).last_hidden_state
+        mention_only = self.task_mode == "mention_only"
         if self.pooling == "label_attention":
             content = content_mask.bool()
             token_prior = (
@@ -216,53 +196,27 @@ class PartialFineTuneModel(nn.Module):
                     )
                 )
             features = torch.stack(label_features)
-            result = self._domain_outputs(features, document_domains, label_wise=True)
-            return self._attach_evidence(result, tokens, window_document)
-        window_mean = masked_content_mean(tokens, content_mask)
-        documents = []
-        for index in range(count):
-            chosen = window_document == index
-            weights = window_weight[chosen]
-            value = (window_mean[chosen] * weights[:, None]).sum(
-                0
-            ) / weights.sum().clamp_min(1)
-            if self.pooling == "mean_max":
-                value = torch.cat((value, window_mean[chosen].max(0).values))
-            documents.append(value)
-        features = torch.stack(documents)
-        result = self._domain_outputs(features, document_domains, label_wise=False)
-        return self._attach_evidence(result, tokens, window_document)
-
-    def _attach_evidence(self, result, tokens, window_document):
-        if self.evidence_heads is not None and self.training:
-            for domain, output in result.items():
-                selected = (window_document[:, None] == output["indices"][None, :]).any(
-                    1
-                )
-                output["evidence_windows"] = selected
-                output["evidence_logits"] = self.evidence_heads[domain](
-                    tokens[selected]
-                )
-        return result
-
-    def _domain_outputs(self, features, document_domains, *, label_wise):
-        result = {}
-        for code, domain in enumerate(DOMAIN_NAMES):
-            indices = (
-                (document_domains == code).nonzero(as_tuple=True)[0].to(features.device)
+            outputs = self.head.forward_label_features(
+                features, mention_only=mention_only
             )
-            if indices.numel():
-                selected = features.index_select(0, indices)
-                mention_only = self.task_mode == "mention_only"
-                outputs = (
-                    self.heads[domain].forward_label_features(
-                        selected, mention_only=mention_only
-                    )
-                    if label_wise
-                    else self.heads[domain](selected, mention_only=mention_only)
-                )
-                result[domain] = {"indices": indices, **outputs}
-        return result
+        else:
+            window_mean = masked_content_mean(tokens, content_mask)
+            documents = []
+            for index in range(count):
+                chosen = window_document == index
+                weights = window_weight[chosen]
+                value = (window_mean[chosen] * weights[:, None]).sum(
+                    0
+                ) / weights.sum().clamp_min(1)
+                if self.pooling == "mean_max":
+                    value = torch.cat((value, window_mean[chosen].max(0).values))
+                documents.append(value)
+            features = torch.stack(documents)
+            outputs = self.head(features, mention_only=mention_only)
+        if self.evidence_head is not None and self.training:
+            outputs["evidence_windows"] = torch.ones_like(window_document, dtype=torch.bool)
+            outputs["evidence_logits"] = self.evidence_head(tokens)
+        return outputs
 
     def parameter_counts(self):
         return {

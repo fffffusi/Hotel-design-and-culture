@@ -2,23 +2,19 @@ from __future__ import annotations
 from typing import Dict
 import torch
 from torch import Tensor, nn
-from .schema import DIMENSIONS, DIRECTION_WIDTH, DOMAIN_NAMES, VALENCE_CLASSES
+from .schema import DIMENSIONS, DIRECTION_WIDTH, VALENCE_CLASSES
 
 
-class DomainHeads(nn.Module):
+class MultitaskHeads(nn.Module):
     def __init__(
         self,
         input_dim: int = 1536,
         hidden_dim: int = 64,
         dropout: float = 0.3,
-        domain: str = "review",
     ) -> None:
         super().__init__()
-        if domain not in DOMAIN_NAMES:
-            raise ValueError(f"未知任务域: {domain}")
         if input_dim <= 0 or hidden_dim <= 0 or (not 0 <= dropout < 1):
             raise ValueError("input_dim/hidden_dim 必须为正，dropout 必须在 [0,1)。")
-        self.domain = domain
         self.input_dim = input_dim
         self.num_dimensions = len(DIMENSIONS)
         self.hidden = nn.Sequential(
@@ -31,10 +27,8 @@ class DomainHeads(nn.Module):
         self.direction_head = nn.Linear(
             hidden_dim, self.num_dimensions * DIRECTION_WIDTH
         )
-        self.valence_head = (
-            nn.Linear(hidden_dim, self.num_dimensions * len(VALENCE_CLASSES))
-            if domain == "review"
-            else None
+        self.valence_head = nn.Linear(
+            hidden_dim, self.num_dimensions * len(VALENCE_CLASSES)
         )
 
     def forward(
@@ -54,7 +48,7 @@ class DomainHeads(nn.Module):
             "valence": self.valence_head(hidden).reshape(
                 count, self.num_dimensions, len(VALENCE_CLASSES)
             )
-            if self.valence_head is not None and (not mention_only)
+            if not mention_only
             else None,
         }
 
@@ -93,6 +87,6 @@ class DomainHeads(nn.Module):
             if not mention_only
             else None,
             "valence": dimension_logits(self.valence_head, len(VALENCE_CLASSES))
-            if self.valence_head is not None and (not mention_only)
+            if not mention_only
             else None,
         }

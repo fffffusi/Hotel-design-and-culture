@@ -1,7 +1,6 @@
 from __future__ import annotations
 from ..dimensions import DIMENSION_LABELS
 
-DOMAIN_NAMES = ("review", "marketing")
 DIMENSIONS = (
     "space_openness",
     "spatial_warmth",
