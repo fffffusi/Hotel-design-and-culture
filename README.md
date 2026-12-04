@@ -61,7 +61,7 @@ Culture statistics are calculated at the source-market level. Marketing-image st
 | `classic_pdi`, `classic_idv`, `classic_mas`, `classic_uai` | Classic culture scores used for comparison; unavailable values remain missing |
 | `m1`–`m6` | Hotel-level mean marketing-image scores for the six dimensions (0–1) |
 | `u1`–`u6` | Mean guest-image scores linked to each review (0–1; missing when no images are available) |
-| `mkt_img_n`, `img_n` | Number of valid marketing images per hotel; number of guest images linked to each review |
+| `mkt_img_n`, `img_n` | Number of valid marketing images per hotel; number of guest images linked to each review (`sum(img_n) = 13,486` counts review–image links across the 7,366 photo-attached reviews, corresponding to 13,476 unique physical guest images reported in Section 3.1) |
 
 The six design dimensions are D1 Spatial openness, D2 Overall spatial warmth, D3 Modern–traditional style, D4 Luxury and refinement, D5 Visual complexity, and D6 Local cultural identity.
 
@@ -157,7 +157,7 @@ do run_all.do "path/to/python"
 | `classic_pdi`, `classic_idv`, `classic_mas`, `classic_uai` | 经典文化对照指数（缺失值留空） |
 | `m1`—`m6` | 酒店营销图像六维均值（0–1） |
 | `u1`—`u6` | 评论关联住客图像六维均值（0–1，无图时缺失） |
-| `mkt_img_n`, `img_n` | 酒店有效营销图像数、评论关联住客图像数 |
+| `mkt_img_n`, `img_n` | 酒店有效营销图像数、评论关联住客图像数（7,366条有图评论的 `img_n` 合计为 13,486 次评论—图像关联，对应正文第3.1节报告的 13,476 张独立物理住客图像） |
 
 六维构念依次为：D1 空间开放性、D2 整体空间温暖氛围、D3 现代-传统风格、D4 豪华精致感、D5 视觉复杂度、D6 地方文化特色。图像得分越高依次对应更开敞、更温暖、更现代、更高档精致、更繁复与更具地方文化特色。
 
