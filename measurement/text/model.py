@@ -9,12 +9,12 @@ ARCHITECTURE = "xlmr_partial_finetune"
 TOKENIZER_PROTOCOL = "xlmr_bos_content_eos_full_coverage"
 
 
-# 正文token按六个标签query读取；窗口先验保留新增token数/正文token数。
+# Attend over content tokens with six label-specific queries; window priors weight unique tokens per window.
 class LabelWiseTokenAttention(nn.Module):
     def __init__(self, hidden_size: int, num_labels: int = len(DIMENSIONS)):
         super().__init__()
         if hidden_size < 1 or num_labels < 1:
-            raise ValueError("attention hidden_size/num_labels必须为正")
+            raise ValueError("Attention hidden_size and num_labels must be positive.")
         self.queries = nn.Parameter(torch.zeros(num_labels, hidden_size))
 
     def forward(
@@ -24,22 +24,22 @@ class LabelWiseTokenAttention(nn.Module):
         token_prior: torch.Tensor | None = None,
     ) -> torch.Tensor:
         if tokens.ndim != 2 or content_mask.shape != tokens.shape[:1]:
-            raise ValueError("attention输入应为[token,hidden]和[token]mask")
+            raise ValueError("Expected tokens of shape [tokens, hidden] and content_mask of shape [tokens].")
         if tokens.shape[-1] != self.queries.shape[-1]:
-            raise ValueError("attention hidden宽度不匹配")
+            raise ValueError("Token hidden size does not match query hidden size.")
         valid = content_mask.bool()
         if token_prior is not None:
             if token_prior.shape != content_mask.shape:
-                raise ValueError("token_prior应与正文mask形状一致")
+                raise ValueError("token_prior must match content_mask shape.")
             if (
                 not torch.isfinite(token_prior[valid]).all()
                 or (token_prior[valid] < 0).any()
             ):
-                raise ValueError("token_prior有效位置必须为有限非负值")
+                raise ValueError("Valid token_prior entries must be finite and non-negative.")
             valid = valid & (token_prior > 0)
         selected = tokens[valid].float()
         if not torch.isfinite(selected).all():
-            raise FloatingPointError("编码器有效正文token出现非有限值")
+            raise FloatingPointError("Non-finite encoder activations detected on valid content tokens.")
         if not len(selected):
             return self.queries.float() * 0.0
         with torch.autocast(device_type=tokens.device.type, enabled=False):
@@ -54,10 +54,10 @@ def masked_content_mean(
     tokens: torch.Tensor, content_mask: torch.Tensor
 ) -> torch.Tensor:
     if tokens.ndim != 3 or content_mask.shape != tokens.shape[:2]:
-        raise ValueError("token向量应为[窗,token,hidden]，正文mask应为[窗,token]")
+        raise ValueError("Expected tokens of shape [windows, tokens, hidden] and content_mask of shape [windows, tokens].")
     content = content_mask.bool()
     if not torch.isfinite(tokens[content]).all():
-        raise FloatingPointError("编码器有效正文token出现非有限值")
+        raise FloatingPointError("Non-finite encoder activations detected on valid content tokens.")
     valid = content.unsqueeze(-1)
     safe = torch.where(
         valid, tokens.float(), torch.zeros_like(tokens, dtype=torch.float32)
@@ -80,7 +80,7 @@ class PartialFineTuneModel(nn.Module):
     ):
         super().__init__()
         if task_mode not in ("multitask", "mention_only"):
-            raise ValueError("task_mode只支持multitask或mention_only")
+            raise ValueError("task_mode must be 'multitask' or 'mention_only'.")
         self.task_mode = task_mode
         from transformers import AutoModel
 
@@ -98,12 +98,12 @@ class PartialFineTuneModel(nn.Module):
             add_pooling_layer=False,
         )
         if self.encoder.config.model_type != "xlm-roberta":
-            raise ValueError("编码器必须为xlm-roberta模型")
+            raise ValueError("Encoder model_type must be 'xlm-roberta'.")
         layers = self.encoder.encoder.layer
         if not 1 <= int(trainable_last_n) <= len(layers):
-            raise ValueError("trainable_last_n必须在1到编码器层数之间")
+            raise ValueError("trainable_last_n must be between 1 and the number of encoder layers.")
         if pooling not in ("mean", "mean_max", "label_attention"):
-            raise ValueError("pooling只支持mean、mean_max或label_attention")
+            raise ValueError("pooling must be 'mean', 'mean_max', or 'label_attention'.")
         self.trainable_last_n = int(trainable_last_n)
         self.pooling = pooling
         self.encoder.requires_grad_(False)
@@ -145,7 +145,7 @@ class PartialFineTuneModel(nn.Module):
                 layer.train(True)
         return self
 
-    # 前三个输入为[W,L]；窗口映射与窗口权重为[W]。
+    # input_ids, attention_mask, content_mask: [W, L]; window_document, window_weight: [W].
     def forward(
         self,
         input_ids,
@@ -159,21 +159,21 @@ class PartialFineTuneModel(nn.Module):
             or attention_mask.shape != input_ids.shape
             or content_mask.shape != input_ids.shape
         ):
-            raise ValueError("token ID与两个mask必须为相同的[窗口,token]形状")
+            raise ValueError("input_ids, attention_mask, and content_mask must share shape [windows, tokens].")
         if (
             window_document.shape != (input_ids.shape[0],)
             or window_weight.shape != window_document.shape
         ):
-            raise ValueError("窗口到文档的映射与窗口权重必须为[窗口]形状")
+            raise ValueError("window_document and window_weight must have shape [windows].")
         if window_document.dtype != torch.long or not window_document.numel():
-            raise ValueError("文档映射必须为非空torch.long张量")
+            raise ValueError("window_document must be a non-empty torch.long tensor.")
         if (window_document < 0).any():
-            raise ValueError("文档映射不得为负")
+            raise ValueError("window_document indices must be non-negative.")
         count = int(window_document.max().item()) + 1
         if torch.unique(window_document).numel() != count:
-            raise ValueError("每个文档必须对应至少一个窗口")
+            raise ValueError("Every document index must map to at least one window.")
         if not torch.isfinite(window_weight).all() or (window_weight < 0).any():
-            raise ValueError("窗口权重必须有限且非负")
+            raise ValueError("window_weight values must be finite and non-negative.")
         tokens = self.encoder(
             input_ids=input_ids, attention_mask=attention_mask, use_cache=False
         ).last_hidden_state

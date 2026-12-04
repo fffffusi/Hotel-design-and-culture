@@ -1,7 +1,7 @@
 version 17.0
 r_load
 
-* 评分共同模型的三种敏感性。
+* Sensitivity checks for the joint six-dimension rating model.
 r_fit y $R_T $R_X c.lnlen, id("R1Q_C12_length_joint") family("R1Q_C12_length") ///
     absorb("hid org_id ym") cluster(hid org_id) focus("$R_TF") test("$R_TF")
 r_equal_fit y $R_T $R_X, id("R1Q_C12_origin_joint") family("R1Q_C12_origin") ///
@@ -9,7 +9,7 @@ r_equal_fit y $R_T $R_X, id("R1Q_C12_origin_joint") family("R1Q_C12_origin") ///
 r_fit y $R_T $R_X if trainhotel==0, id("R1Q_C12_no_train_joint") family("R1Q_C12_no_train") ///
     absorb("hid org_id ym") cluster(hid org_id) focus("$R_TF") test("$R_TF")
 
-* 四文化共同表达模型的三种敏感性。
+* Sensitivity checks for the four-indicator culture-mention models.
 forvalues k=1/6 {
     r_fit t`k' $R_C $R_X c.lnlen, id("R1S_A_length_D`k'") family("R1S_A_length") ///
         absorb("hid ym") cluster(hid org_id) focus("org_*10") test("$R_CF")
@@ -19,7 +19,7 @@ forvalues k=1/6 {
         absorb("hid ym") cluster(hid org_id) focus("org_*10") test("$R_CF")
 }
 
-* 两版文化指数使用共同样本。
+* Current vs. classic cultural scores in the common 68-market sample.
 gen byte version_input=!missing(classic_pdi10,classic_idv10,classic_mas10,classic_uai10, ///
     org_pdi10,org_idv10,org_mas10,org_uai10,t1,t2,t3,t4,t5,t6,hid,org_id,ym,trav_id,lnnights)
 forvalues k=1/6 {
@@ -34,7 +34,7 @@ forvalues k=1/6 {
     drop `common'
 }
 
-* 图文模型与文本模型使用同一组有图评论。
+* Paired text-only and text-plus-image models on reviews with linked guest images.
 gen byte image_input=img_n>0 & !missing(img_n)
 markout image_input y t1 t2 t3 t4 t5 t6 u1 u2 u3 u4 u5 u6 img_n trav_id lnnights hid org_id ym
 r_fit y $R_T c.u1 c.u2 c.u3 c.u4 c.u5 c.u6 c.img_n $R_X if image_input, ///

@@ -14,7 +14,7 @@ class MultitaskHeads(nn.Module):
     ) -> None:
         super().__init__()
         if input_dim <= 0 or hidden_dim <= 0 or (not 0 <= dropout < 1):
-            raise ValueError("input_dim/hidden_dim 必须为正，dropout 必须在 [0,1)。")
+            raise ValueError("input_dim and hidden_dim must be positive, and dropout must be in [0, 1).")
         self.input_dim = input_dim
         self.num_dimensions = len(DIMENSIONS)
         self.hidden = nn.Sequential(
@@ -35,7 +35,7 @@ class MultitaskHeads(nn.Module):
         self, features: Tensor, *, mention_only: bool = False
     ) -> Dict[str, Tensor | None]:
         if features.ndim != 2 or features.shape[-1] != self.input_dim:
-            raise ValueError(f"特征应为 [N,{self.input_dim}]，实际为 {tuple(features.shape)}")
+            raise ValueError(f"Expected features of shape [N, {self.input_dim}], got {tuple(features.shape)}.")
         hidden = self.hidden(features)
         count = features.shape[0]
         return {
@@ -61,7 +61,7 @@ class MultitaskHeads(nn.Module):
             or features.shape[2] != self.input_dim
         ):
             raise ValueError(
-                f"标签特征应为 [N,{self.num_dimensions},{self.input_dim}]，实际为 {tuple(features.shape)}"
+                f"Expected label features of shape [N, {self.num_dimensions}, {self.input_dim}], got {tuple(features.shape)}."
             )
         if isinstance(self.hidden, nn.Sequential):
             hidden = features

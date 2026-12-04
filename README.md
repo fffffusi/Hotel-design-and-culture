@@ -53,7 +53,7 @@ Culture statistics are calculated at the source-market level. Marketing-image st
 | `ym` | Stay year–month code |
 | `y` | Overall stay rating (1–10) |
 | `trav_id` | Traveller type (1 = couple/partners; 2 = family; 3 = group; 4 = solo) |
-| `nights`, `rev_words` | Length of stay in nights; review length in language units |
+| `nights`, `rev_words` | Length of stay in nights; deduplicated review-body length in language units (reviews meet the 10-unit retention threshold in the body, positive, or negative field) |
 | `trainhotel` | Indicator for hotels included in measurement model training (1 = training hotel) |
 | `t1`–`t6` | Mentions of the six design dimensions (0 = not mentioned; 1 = mentioned) |
 | `sentstate1`–`sentstate6` | Sentiment state (0 = not mentioned; 1 = missing label; 2 = neither positive nor negative; 3 = positive only; 4 = negative only; 5 = mixed positive and negative) |
@@ -149,7 +149,7 @@ do run_all.do "path/to/python"
 | `ym` | 入住年月编码 |
 | `y` | 整体住宿评分（1–10） |
 | `trav_id` | 旅行者类型（1 情侣/伴侣、2 家庭、3 团体、4 独行） |
-| `nights`, `rev_words` | 入住晚数、评论语言单位数 |
+| `nights`, `rev_words` | 入住晚数、去重后评论正文栏语言单位数（正文、正面或负面栏任一达到10个单位即保留） |
 | `trainhotel` | 测量模型训练酒店标识（1＝训练酒店） |
 | `t1`—`t6` | 六维设计文本提及（0＝未提及、1＝提及） |
 | `sentstate1`—`sentstate6` | 情感状态（0＝未提及、1＝标签缺失、2＝无正负表达、3＝仅正面、4＝仅负面、5＝正负并存） |
@@ -159,7 +159,7 @@ do run_all.do "path/to/python"
 | `u1`—`u6` | 评论关联住客图像六维均值（0–1，无图时缺失） |
 | `mkt_img_n`, `img_n` | 酒店有效营销图像数、评论关联住客图像数 |
 
-六维构念依次为：D1 空间开放性、D2 整体空间温暖氛围、D3 现代与传统风格观感、D4 豪华精致感、D5 视觉复杂度、D6 地方文化特色。图像得分越高依次对应更开敞、更温暖、更现代、更高档精致、更繁复与更具地方文化特色。
+六维构念依次为：D1 空间开放性、D2 整体空间温暖氛围、D3 现代-传统风格、D4 豪华精致感、D5 视觉复杂度、D6 地方文化特色。图像得分越高依次对应更开敞、更温暖、更现代、更高档精致、更繁复与更具地方文化特色。
 
 `data/country_lookup.csv` 提供 117 个客源市场的 ISO3 代码、标准名称及联合国 M49 地区归属。
 

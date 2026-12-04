@@ -19,7 +19,7 @@ class SixDimensionCLIP(nn.Module):
         )
         n = int(self.vision.config.projection_dim)
         if n != 768:
-            raise ValueError("基础视觉模型的投影维度必须为768")
+            raise ValueError("Visual backbone projection dimension must be 768.")
         self.trunk = nn.Sequential(
             nn.LayerNorm(n),
             nn.Linear(n, HEAD_HIDDEN_DIM),

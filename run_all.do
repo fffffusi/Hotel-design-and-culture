@@ -8,7 +8,7 @@ if `"`python'"'=="" local python "python"
 foreach command in reghdfe ftools {
     capture which `command'
     if _rc {
-        display as error "缺少依赖：`command'"
+        display as error "Missing required Stata package: `command'"
         exit 499
     }
 }
@@ -115,4 +115,4 @@ confirm file "results/analysis/diagnostics_tables.csv"
 confirm file "results/analysis/cluster_tables.csv"
 
 do "stata/report.do"
-display as result "完成：results/R1_replication.log"
+display as result "Completed: results/R1_replication.log"

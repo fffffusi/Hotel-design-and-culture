@@ -30,22 +30,22 @@ def load_profiles(path: Path) -> pd.DataFrame:
                 "expression_centered", "display_main32", "display_sensitivity49"]
     missing = set(required) - set(frame.columns)
     if missing:
-        raise ValueError(f"国家画像缺少变量：{sorted(missing)}")
+        raise ValueError(f"Country profiles missing required columns: {sorted(missing)}")
     for column in required[1:]:
         frame[column] = pd.to_numeric(frame[column], errors="raise")
     if len(frame) != 702 or frame.origin_iso3.nunique() != 117:
-        raise ValueError("国家画像必须包括117个市场的六个维度")
+        raise ValueError("Country profiles must contain 6 dimensions across 117 source markets (702 rows).")
     if frame.duplicated(["origin_iso3", "dimension"]).any():
-        raise ValueError("每个国家和维度必须只有一行")
+        raise ValueError("Duplicate (origin_iso3, dimension) rows found.")
     for column in ("n_reviews", "n_hotels", "display_main32", "display_sensitivity49"):
         if frame.groupby("origin_iso3")[column].nunique(dropna=False).gt(1).any():
-            raise ValueError(f"同一国家的{column}不一致")
+            raise ValueError(f"Inconsistent {column} within source market.")
     expected_main = frame.n_reviews.ge(1000) & frame.n_hotels.ge(100)
     expected_sensitivity = frame.n_reviews.ge(500) & frame.n_hotels.ge(50)
     if not frame.display_main32.eq(expected_main.astype(int)).all():
-        raise ValueError("32市场展示标记不符合支持门槛")
+        raise ValueError("32-market inclusion flag does not match support threshold.")
     if not frame.display_sensitivity49.eq(expected_sensitivity.astype(int)).all():
-        raise ValueError("49市场展示标记不符合支持门槛")
+        raise ValueError("49-market inclusion flag does not match support threshold.")
     return frame
 
 
@@ -54,7 +54,7 @@ def country_matrix(frame: pd.DataFrame, flag_column: str) -> tuple[pd.DataFrame,
     matrix = selected.pivot(index="origin_iso3", columns="dimension", values="expression_centered")
     matrix = matrix.reindex(columns=list(DIMENSIONS)).sort_index()
     if not np.isfinite(matrix.to_numpy(float)).all():
-        raise ValueError("国家六维表达存在缺失或非有限值")
+        raise ValueError("Non-finite or missing values in six-dimensional market expression matrix.")
     metadata = selected.drop_duplicates("origin_iso3").set_index("origin_iso3", drop=False)
     return matrix.astype(float), metadata.loc[matrix.index]
 
@@ -123,7 +123,7 @@ def cluster_countries(matrix: pd.DataFrame, metadata: pd.DataFrame, name: str,
     x = matrix.to_numpy(float)
     means, scales = x.mean(axis=0), x.std(axis=0, ddof=0)
     if len(x) < 8 or np.any(scales <= 1e-12):
-        raise ValueError(f"{name}国家过少或某维无差异，不能执行约定六维聚类。")
+        raise ValueError(f"Sample {name} has too few markets or zero variance in a dimension.")
     z = (x - means) / scales
     tree = linkage(z, method="ward", metric="euclidean", optimal_ordering=True)
     generator = np.random.default_rng(seed)
@@ -163,7 +163,7 @@ def cluster_countries(matrix: pd.DataFrame, metadata: pd.DataFrame, name: str,
         int(eligible.sort_values(["ward_silhouette", "k"], ascending=[False, True]).iloc[0].k)
         if len(eligible) else np.nan)
     chosen = payload[selected_k] if selected_k is not None else (None, None, None, None)
-    print(f"聚类{name}：{len(x)}国，K={selected_k}；选择规则={reason}")
+    print(f"Clustering {name}: {len(x)} markets, K={selected_k}; rule={reason}")
     return ClusterResult(name, matrix, metadata, z, tree, candidates, selected_k, *chosen)
 
 
@@ -213,7 +213,7 @@ def cluster_tables(results: list[ClusterResult], output: Path) -> tuple[pd.DataF
         "primary_n": len(main.matrix), "sensitivity_n": len(sensitivity.matrix),
         "n_common_countries": len(common), "primary_k": main.selected_k,
         "sensitivity_fixed_k": sensitivity.selected_k, "ward_ari_common_countries": np.nan,
-        "note": "同K，各支持样本内逐维进行国家等权z标准化",
+        "note": "Same K; equal-weighted market z-standardization within each support sample",
     }
     if main.ward is not None and sensitivity.ward is not None:
         a = pd.Series(main.ward, index=main.matrix.index).loc[common]
@@ -254,35 +254,38 @@ def report_tables(results: list[ClusterResult], comparison: pd.DataFrame, output
         row = result.candidates.loc[result.candidates.selected].iloc[0]
         sizes = np.bincount(result.ward)[1:]
         values = [
-            ("市场数", str(len(result.matrix))),
-            ("第1组市场数", str(int(sizes[0]))),
-            ("第2组市场数", str(int(sizes[1]))),
-            ("Ward轮廓系数", f"{row.ward_silhouette:.3f}"),
-            ("Ward与K-means的ARI", f"{row.kmeans_validation_ari:.3f}"),
-            ("子抽样ARI的P50", f"{row.subsample_ari_median:.3f}"),
+            ("Markets", str(len(result.matrix))),
+            ("Cluster 1 markets", str(int(sizes[0]))),
+            ("Cluster 2 markets", str(int(sizes[1]))),
+            ("Silhouette score", f"{row.ward_silhouette:.3f}"),
+            ("Ward vs. k-means ARI", f"{row.kmeans_validation_ari:.3f}"),
+            ("Subsampling ARI P50", f"{row.subsample_ari_median:.3f}"),
         ]
         for column_order, (label, value) in enumerate(values, 1):
             cells.append({
-                "table_id": "S7", "panel": "B 聚类及稳定性", "row_order": row_order,
-                "row_label": "主分析（至少1,000条评论、100家酒店）" if row_order == 1 else "敏感性（至少500条评论、50家酒店）",
+                "table_id": "S7", "panel": "Panel B. Market inclusion criteria and cluster stability",
+                "row_order": row_order,
+                "row_label": "Primary (>=1,000 reviews, >=100 hotels)" if row_order == 1 else "Sensitivity (>=500 reviews, >=50 hotels)",
                 "column_order": column_order, "column_label": label, "value": value,
             })
     notes = []
     for result in results:
-        values = "；".join(f"K={int(row.k)}: {row.ward_silhouette:.3f}"
+        values = "; ".join(f"K={int(row.k)}: {row.ward_silhouette:.3f}"
                           for row in result.candidates.itertuples())
-        notes.append(f"{len(result.matrix)}市场轮廓系数（{values}）")
+        notes.append(f"{len(result.matrix)}-market silhouette scores ({values})")
     common_ari = comparison.iloc[0].ward_ari_common_countries
-    notes.append(f"两种门槛下共同32个市场的分组ARI={common_ari:.3f}")
+    notes.append(f"ARI across the 32 common markets = {common_ari:.3f}")
     cells.append({
-        "table_id": "S7", "panel": "注", "row_order": 1, "row_label": "补充统计",
-        "column_order": 1, "column_label": "说明", "value": "；".join(notes),
+        "table_id": "S7", "panel": "Note", "row_order": 1, "row_label": "Supplementary statistics",
+        "column_order": 1, "column_label": "Details", "value": "; ".join(notes),
     })
     write_table(pd.DataFrame(cells), output, "cluster_tables.csv")
 
 
 def main():
-    parser = argparse.ArgumentParser(description='六维国家表达聚类、国家子抽样稳定性及图5数值数据。')
+    parser = argparse.ArgumentParser(
+        description="Six-dimensional source-market clustering, subsampling stability, and Fig. 5 data."
+    )
     parser.add_argument("--profiles", type=Path, default=ROOT / "results/analysis/country_profiles.csv")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "results/analysis")
     parser.add_argument("--figure-data-dir", type=Path, default=ROOT / "results/figure_data")
@@ -290,12 +293,12 @@ def main():
     parser.add_argument("--seed", type=int, default=20261102)
     args = parser.parse_args()
     if args.subsamples < 2:
-        raise ValueError("子抽样次数至少为2")
+        raise ValueError("subsamples must be at least 2.")
     countries = load_profiles(args.profiles)
     main_matrix, main_metadata = country_matrix(countries, "display_main32")
     sensitivity_matrix, sensitivity_metadata = country_matrix(countries, "display_sensitivity49")
     if len(main_matrix) != 32 or len(sensitivity_matrix) != 49:
-        raise ValueError("支持样本必须分别包括32和49个市场")
+        raise ValueError("Support samples must contain 32 and 49 source markets, respectively.")
     primary = cluster_countries(
         main_matrix, main_metadata, "main_1000reviews_100hotels",
         repeats=args.subsamples, seed=args.seed)
@@ -303,7 +306,7 @@ def main():
         sensitivity_matrix, sensitivity_metadata, "sensitivity_500reviews_50hotels",
         repeats=args.subsamples, seed=args.seed + 1, fixed_k=primary.selected_k)
     if primary.selected_k is None or sensitivity.selected_k is None:
-        raise ValueError("未找到满足最小簇规模约束的聚类解")
+        raise ValueError("No clustering solution met the minimum cluster size constraint.")
     args.output_dir.mkdir(parents=True, exist_ok=True)
     args.figure_data_dir.mkdir(parents=True, exist_ok=True)
     assignments, profiles, comparison = cluster_tables([primary, sensitivity], args.output_dir)

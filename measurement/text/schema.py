@@ -1,5 +1,5 @@
 from __future__ import annotations
-from ..dimensions import DIMENSION_LABELS
+from ..dimensions import DIMENSION_LABELS, DIMENSION_LABELS_ZH
 
 DIMENSIONS = (
     "space_openness",
@@ -9,8 +9,9 @@ DIMENSIONS = (
     "visual_complexity",
     "local_cultural_identity",
 )
-DIMENSION_ZH = DIMENSION_LABELS
-# 方向类别按维度固定；D5、D6的第4个输出位置为padding。
+DIMENSION_EN = DIMENSION_LABELS
+DIMENSION_ZH = DIMENSION_LABELS_ZH
+# Direction categories per dimension; slot 4 is unused padding for D5 and D6.
 DIRECTION_CLASSES = (
     ("open", "closed", "standard", "unclear"),
     ("warm", "cool", "neutral", "unclear"),

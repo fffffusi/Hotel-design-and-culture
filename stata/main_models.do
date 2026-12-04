@@ -1,7 +1,7 @@
 version 17.0
 r_load
 
-* 市场表达、共同样本中的地点固定效应序列。
+* Source-market design expression and alternative location fixed effects.
 forvalues k=1/6 {
     r_fit t`k' i.org_id $R_X, id("C01_D`k'") family("C01") ///
         absorb("hid ym") cluster(hid) focus("*.org_id") test("i.org_id")
@@ -21,11 +21,11 @@ forvalues k=1/6 {
     drop `common'
 }
 
-* 同时纳入六维提及的评分模型。
+* Joint six-dimension rating model.
 r_fit y $R_T $R_X, id("C12_joint") family("C12_joint") ///
     absorb("hid org_id ym") cluster(hid org_id) focus("$R_TF") test("$R_TF")
 
-* 逐维拆分情感状态，并控制其余五维提及。
+* Dimension-by-dimension sentiment decomposition controlling for the other five mentions.
 forvalues k=1/6 {
     local other ""
     forvalues j=1/6 {
@@ -46,7 +46,7 @@ forvalues k=1/6 {
         ("3.sentstate`k'+4.sentstate`k'=0") ("not_estimable") (498) (1) (.) (.) (.) (.)
 }
 
-* 各市场评分斜率；参照市场按样本支持确定。
+* Source-market rating slopes; reference market selected by sample support.
 tempvar n htag nh ev nev
 bysort org_id: gen long `n'=_N
 egen byte `htag'=tag(org_id hid)
@@ -76,7 +76,7 @@ forvalues k=1/6 {
         absorb("hid org_id ym") cluster(hid org_id) focus("1.t`k'#1.domestic") test("1.t`k'#1.domestic")
 }
 
-* 同时纳入四项文化指数。
+* Joint four-indicator national culture models.
 forvalues k=1/6 {
     r_fit t`k' $R_C $R_X, id("C04_joint_D`k'") family("C04_joint") ///
         absorb("hid ym") cluster(hid org_id) focus("org_*10") test("$R_CF")
